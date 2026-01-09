@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarladan Sofraya | QR Destekli Sipariş Sistemi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        .bg-dark-pro { background-color: #0f172a; }
+        .accent-gradient { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .item-card { transition: all 0.3s ease; border: 1px solid #e2e8f0; background: white; }
+        .item-card:hover { transform: translateY(-5px); border-color: #10b981; box-shadow: 0 12px 24px -10px rgba(16, 185, 129, 0.2); }
+        #mainSite, #infoModal, #paymentModal { display: none; }
+        .modal-overlay { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(8px); }
+        
+        /* QR Kod Hover Efekti */
+        .qr-box { transition: all 0.4s ease; border: 1px solid rgba(255,255,255,0.1); }
+        .qr-box:hover { background: rgba(255,255,255,0.05); transform: scale(1.02); }
+    </style>
+</head>
+<body>
+
+    <div id="loginPage" class="fixed inset-0 z-[100] flex items-center justify-center bg-dark-pro p-4">
+        <div class="max-w-md w-full bg-[#1e293b] p-10 rounded-[2.5rem] shadow-2xl border border-slate-700">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 accent-gradient rounded-2xl mx-auto mb-4 flex items-center justify-center">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L3 9v11a2 2 0 002 2h14a2 2 0 002-2V9l-9-7z"/><path d="M9 22V12h6v10"/></svg>
+                </div>
+                <h2 class="text-2xl font-extrabold text-white tracking-tighter italic uppercase">Tarladan Sofraya</h2>
+            </div>
+            
+            <form id="loginForm" class="space-y-4 mb-8">
+                <input type="text" value="Mustafa Selçuk Uzmanoğlu" readonly class="w-full p-4 bg-slate-800/50 border border-slate-700 rounded-2xl text-slate-400 font-bold outline-none">
+                <input type="password" id="passInput" placeholder="Sistem Şifresi" class="w-full p-4 bg-slate-800 border border-slate-700 rounded-2xl text-white outline-none focus:border-green-500 transition-all">
+                <button type="submit" class="w-full accent-gradient text-white font-black py-4 rounded-2xl shadow-xl hover:opacity-90 active:scale-95 transition-all uppercase tracking-widest text-xs">Sisteme Bağlan</button>
+            </form>
+
+            <div class="qr-box p-4 rounded-3xl flex items-center gap-4 bg-slate-800/30">
+                <img id="loginQR" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https://mustafaselcuk.github.io/tarladan-sofraya/&color=10b981&bgcolor=1e293b" 
+                     class="w-16 h-16 rounded-lg border border-slate-600 shadow-lg" alt="QR Kod">
+                <div>
+                    <p class="text-[10px] font-black text-green-400 uppercase tracking-widest">Mobil Erişim</p>
+                    <p class="text-[9px] text-slate-400 leading-tight">Sunum sırasında telefonunuzdan taratıp canlı takip edin.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainSite">
+        <nav class="bg-white/70 backdrop-blur-xl border-b border-slate-200 p-5 sticky top-0 z-40">
+            <div class="container mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 accent-gradient rounded-xl flex items-center justify-center text-white font-bold shadow-md">TS</div>
+                    <h1 class="font-black italic text-xl text-slate-800 uppercase tracking-tighter">Tarladan Sofraya</h1>
+                </div>
+                <button onclick="location.reload()" class="bg-slate-100 p-2 rounded-xl text-slate-400 hover:text-red-500 transition-all">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                </button>
+            </div>
+        </nav>
+
+        <div class="container mx-auto p-6 pb-40">
+            <div class="flex flex-wrap justify-center gap-4 mb-12">
+                <button onclick="displayItems('meyve')" id="btn-meyve" class="px-10 py-4 rounded-2xl font-black transition-all">🍎 Meyveler</button>
+                <button onclick="displayItems('sebze')" id="btn-sebze" class="px-10 py-4 rounded-2xl font-black transition-all">🥦 Sebzeler</button>
+                <button onclick="displayItems('organik')" id="btn-organik" class="px-10 py-4 rounded-2xl font-black transition-all">🍯 Organik Ürünler</button>
+            </div>
+            <div id="productGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+        </div>
+
+        <div class="fixed bottom-8 left-1/2 -translate-x-1/2 w-[90%] max-w-5xl bg-slate-900 rounded-[2.5rem] p-6 shadow-2xl flex justify-between items-center px-12 z-50 border border-slate-700">
+            <div>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest leading-none">Toplam Tutar</p>
+                <span id="totalPrice" class="text-4xl font-black text-green-400">₺0.00</span>
+            </div>
+            <button onclick="openPayment()" class="accent-gradient text-white px-14 py-5 rounded-3xl font-black shadow-lg hover:scale-105 active:scale-95 transition-all uppercase tracking-tighter text-sm">Siparişi Tamamla</button>
+        </div>
+    </div>
+
+    <div id="infoModal" class="fixed inset-0 z-[110] modal-overlay flex items-center justify-center p-4">
+        <div class="bg-white rounded-[3rem] max-w-lg w-full p-10 relative">
+            <div id="modalContent"></div>
+            <button onclick="closeModal()" class="w-full mt-8 bg-slate-900 text-white py-5 rounded-2xl font-bold uppercase text-xs tracking-widest">Pencereyi Kapat</button>
+        </div>
+    </div>
+
+    <div id="paymentModal" class="fixed inset-0 z-[120] modal-overlay flex items-center justify-center p-4">
+        <div class="bg-white rounded-[3rem] max-w-2xl w-full p-10 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <h2 class="text-3xl font-black text-slate-800 mb-6 italic">Sipariş Bilgileri</h2>
+            
+            <form id="paymentForm" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input type="text" placeholder="Ad Soyad" required class="p-4 border rounded-2xl outline-none bg-slate-50">
+                    <input type="tel" placeholder="Telefon" required class="p-4 border rounded-2xl outline-none bg-slate-50">
+                </div>
+                <textarea placeholder="Teslimat Adresi" required class="w-full p-4 border rounded-2xl h-24 outline-none bg-slate-50"></textarea>
+                
+                <div class="p-6 bg-slate-50 rounded-3xl border border-slate-100">
+                    <div class="flex justify-between items-start mb-4">
+                        <p class="font-black text-xs text-slate-400 uppercase">Kart Bilgileri</p>
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=50x50&data=SecurePayment" class="w-10 h-10 opacity-30">
+                    </div>
+                    <input type="text" placeholder="Kart Numarası" required class="w-full p-4 border rounded-2xl mb-4 outline-none bg-white">
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="text" placeholder="AA/YY" required class="p-4 border rounded-2xl outline-none bg-white">
+                        <input type="password" placeholder="CVV" required class="p-4 border rounded-2xl outline-none bg-white">
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center py-4 border-t">
+                    <span id="finalPrice" class="text-3xl font-black text-green-600">₺0.00</span>
+                    <div class="flex gap-4">
+                        <button type="button" onclick="closePayment()" class="px-6 py-4 bg-slate-100 text-slate-500 font-bold rounded-2xl">Vazgeç</button>
+                        <button type="submit" class="px-10 py-4 accent-gradient text-white font-black rounded-2xl shadow-xl">ÖDEMEYİ YAP</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Ürün listesi (40+ Ürün)
+        const products = {
+            meyve: [
+                {n: "Amasya Elması", p: 35, i: "Yüksek lif ve C vitamini deposudur.", t: "Kabuklarıyla tüketmek sindirime yardımcıdır."},
+                {n: "İthal Muz", p: 65, i: "Potasyum deposu, enerji bombası.", t: "Spor öncesi enerji için idealdir."},
+                {n: "Tarla Çileği", p: 80, i: "Gerçek koku ve tat, mevsimlik.", t: "Taze nane ile servis edebilirsiniz."},
+                {n: "Deveci Armudu", p: 40, i: "Sulu ve yumuşak yerli armut.", t: "Peynir tabaklarına eşlik eder."},
+                {n: "Deve Dişi Nar", p: 50, i: "Hücre yenileyici antioksidan.", t: "Taze suyunu sabahları için."},
+                {n: "Mandalina", p: 25, i: "Bağışıklık dostu kış meyvesi.", t: "Ara öğün olarak 2-3 adet tüketin."},
+                {n: "İncir", p: 90, i: "Yüksek enerji ve mineral kaynağı.", t: "Cevizle birlikte muazzam bir tattır."},
+                {n: "Kivi", p: 45, i: "C vitamini şampiyonu meyve.", t: "Kabuklarını soyup dilimleyerek tüketin."},
+                {n: "Kavun", p: 30, i: "Vücudun su ihtiyacını destekler.", t: "Soğuk servis yapılması önerilir."},
+                {n: "Karpuz", p: 15, i: "Sıcak yaz günlerinin vazgeçilmezi.", t: "Peynir ve taze simitle harikadır."},
+                {n: "Ananas", p: 110, i: "Yağ yakımını hızlandıran bromelain içerir.", t: "Yoğurdun içine doğrayıp tüketin."},
+                {n: "Ejder Meyvesi", p: 140, i: "Egzotik ve yüksek magnezyum kaynağı.", t: "Salatalara renk katmak için kullanın."}
+            ],
+            sebze: [
+                {n: "Salkım Domates", p: 45, i: "Organik, kokulu tarla domatesi.", t: "Zeytinyağı ve kekikle fırınlayın."},
+                {n: "Langa Salatalık", p: 30, i: "Çıtır çıtır taze ve sulu.", t: "Kahvaltılık söğüş olarak tüketin."},
+                {n: "Çarliston Biber", p: 35, i: "Yemeklik tatlı biber.", t: "Soteleyip yumurta ile karıştırın."},
+                {n: "Kuzu Ispanak", p: 40, i: "Demir ve mineral deposu.", t: "Az pişirip vitaminini koruyun."},
+                {n: "Kemer Patlıcan", p: 42, i: "Mezelik özel üretim patlıcan.", t: "Közleyip yoğurtlu meze yapın."},
+                {n: "Brokoli", p: 55, i: "Süper besin, kanser karşıtı.", t: "Buharda pişirip zeytinyağı dökün."},
+                {n: "Havuç", p: 20, i: "Göz sağlığı için A vitamini.", t: "Rendeleyip üzerine limon sıkın."},
+                {n: "Kabak", p: 28, i: "Ödem atıcı ve hafif sebze.", t: "Rendeleyip yoğurtlu salata yapın."},
+                {n: "Patates", p: 12, i: "Nişasta ve enerji kaynağı.", t: "Haşlayıp baharatlı salata yapın."},
+                {n: "Kırmızı Pancar", p: 35, i: "Karaciğerin en büyük dostu.", t: "Rendelenmiş halde çiğden tüketin."},
+                {n: "Kereviz", p: 48, i: "Kalp ve damar sağlığı koruyucu.", t: "Portakal suyuyla pişirmeyi deneyin."},
+                {n: "Enginar", p: 75, i: "Vücudu temizleyen mucize sebze.", t: "Garnitür ve bol dereotu ile pişirin."}
+            ],
+            organik: [
+                {n: "Doğal Manda Sütü", p: 95, i: "Zengin kalsiyum ve yoğun kıvam.", t: "Tatlılar ve yoğurt için mükemmeldir."},
+                {n: "Karakovan Balı", p: 850, i: "Arıların doğal peteğinden süzülme.", t: "Aç karnına bir kaşık tüketilmesi şifadır."},
+                {n: "Gezen Tavuk Yumurtası", p: 120, i: "Köy tavuklarından tamamen doğal.", t: "Rafadan olarak tüketilmesi önerilir."},
+                {n: "Soğuk Sıkım Zeytinyağı", p: 550, i: "0.5 asit oranı, erken hasat.", t: "Salataların üzerine çiğ olarak gezdirin."},
+                {n: "Erzincan Tulum Peyniri", p: 380, i: "Özel tulumlarda dinlendirilmiş.", t: "Ceviz ve taze lavaşla tüketin."},
+                {n: "Ev Yapımı Tarhana", p: 140, i: "Anadolu usulü fermente şifa.", t: "Bol sarımsak ve tereyağı ile pişirin."},
+                {n: "Siyez Unu (1kg)", p: 90, i: "Genetiği değişmemiş atalık tohum.", t: "Kendi ekmeğinizi yapmak için kullanın."},
+                {n: "Köy Tereyağı", p: 420, i: "Yayık altı, tuzsuz doğal yağ.", t: "Yemeklerinize eşsiz lezzet katar."},
+                {n: "Dut Pekmezi", p: 160, i: "Kansızlığa karşı doğal çözüm.", t: "Tahinle karıştırıp kahvaltıda tüketin."},
+                {n: "Nar Ekşisi (%100)", p: 220, i: "Katkısız, geleneksel yöntemle süzme.", t: "Kısır ve salatalara muazzam yakışır."},
+                {n: "Kurutulmuş Dağ Çayı", p: 65, i: "Yüksek rakımlı dağlardan toplandı.", t: "Limon ve bal ile demleyip için."},
+                {n: "Organik Çam Balı", p: 450, i: "Ege ormanlarının eşsiz lezzeti.", t: "Kahvaltı sofralarının vazgeçilmezidir."}
+            ]
+        };
+
+        function displayItems(cat) {
+            const grid = document.getElementById('productGrid');
+            const btns = ['meyve', 'sebze', 'organik'];
+            
+            btns.forEach(b => {
+                const el = document.getElementById(`btn-${b}`);
+                if(b === cat) el.className = "px-10 py-4 rounded-2xl font-black transition-all bg-green-600 text-white shadow-lg shadow-green-200 scale-105";
+                else el.className = "px-10 py-4 rounded-2xl font-black transition-all bg-white text-slate-400 border border-slate-100 hover:text-slate-600";
+            });
+
+            grid.innerHTML = "";
+            products[cat].forEach(item => {
+                grid.innerHTML += `
+                    <div class="item-card p-6 rounded-[2.5rem] flex flex-col justify-between cursor-pointer" onclick="openModal('${item.n}', '${item.i}', '${item.t}')">
+                        <div>
+                            <div class="w-8 h-1 accent-gradient rounded-full mb-4"></div>
+                            <h4 class="text-lg font-black text-slate-800 leading-tight">${item.n}</h4>
+                            <p class="text-[10px] text-slate-400 font-bold uppercase mt-1 italic">Detaylı Bilgi</p>
+                        </div>
+                        <div class="mt-8 flex justify-between items-end">
+                            <span class="text-2xl font-black text-green-600 tracking-tighter">₺${item.p}</span>
+                            <button onclick="event.stopPropagation(); addToCart(${item.p})" class="bg-slate-900 text-white text-[10px] font-black px-5 py-2 rounded-xl hover:bg-green-600 transition-all uppercase tracking-widest">Ekle</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        let total = 0;
+        function addToCart(p) {
+            total += p;
+            document.getElementById('totalPrice').innerText = "₺" + total.toFixed(2);
+        }
+
+        function openModal(name, info, recipe) {
+            document.getElementById('modalContent').innerHTML = `
+                <h2 class="text-4xl font-black text-slate-800 italic mb-6 leading-tight">${name}</h2>
+                <div class="space-y-6 text-left">
+                    <div class="p-6 bg-slate-50 rounded-3xl">
+                        <p class="text-[10px] font-black text-slate-400 uppercase mb-2">Ürün Faydaları</p>
+                        <p class="text-slate-600 font-medium">${info}</p>
+                    </div>
+                    <div class="p-6 bg-green-50 rounded-3xl border border-green-100">
+                        <p class="text-[10px] font-black text-green-500 uppercase mb-2">Kullanım Rehberi</p>
+                        <p class="text-green-800 font-bold italic leading-relaxed">"${recipe}"</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('infoModal').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('infoModal').style.display = 'none'; }
+        function openPayment() {
+            if(total === 0) return alert("Lütfen önce sepetinize ürün ekleyin!");
+            document.getElementById('finalPrice').innerText = "₺" + total.toFixed(2);
+            document.getElementById('paymentModal').style.display = 'flex';
+        }
+        function closePayment() { document.getElementById('paymentModal').style.display = 'none'; }
+
+        document.getElementById('loginForm').onsubmit = (e) => {
+            e.preventDefault();
+            if(document.getElementById('passInput').value === "TarladanMarmaraya1453") {
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('mainSite').style.display = 'block';
+                displayItems('meyve');
+            } else { alert("Hatalı Şifre!"); }
+        };
+
+        document.getElementById('paymentForm').onsubmit = (e) => {
+            e.preventDefault();
+            alert("Ödeme Onaylandı! Siparişiniz en kısa sürede yola çıkacaktır.");
+            location.reload();
+        };
+    </script>
+</body>
+</html>
